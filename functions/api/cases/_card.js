@@ -231,7 +231,7 @@ export async function loadPresenterIconDataUri(env, c) {
 export async function loadCardData(env, id) {
   const today = todayJst();
   const nextEvent = await env.DB.prepare(
-    `SELECT date, time, court, place, report_meeting FROM events WHERE case_id = ? AND date >= ? ORDER BY date ASC, time ASC LIMIT 1`
+    `SELECT date, time, type, court, place, report_meeting FROM events WHERE case_id = ? AND date >= ? ORDER BY date ASC, time ASC LIMIT 1`
   ).bind(id, today).first();
   return nextEvent || null;
 }
@@ -251,32 +251,88 @@ export async function overrideResponse(env, r2Key, isPrivate, cacheKey, context)
   return response;
 }
 
+// 期日の種別から、カード左上のハンコの文言を決める（2026-12-05）。
+// 判決・初公判・弁論は一目で分かるように専用の文言にし、それ以外は従来どおり「傍聴案内」
+export function noticeLabelFor(type) {
+  const t = String(type || "");
+  if (/判決/.test(t)) return "判決の日";
+  if (/第1回公判|初公判/.test(t)) return "初公判";
+  if (/弁論/.test(t)) return "口頭弁論";
+  return "傍聴案内";
+}
+// 場所の行の末尾に添える期日の種別（「第9回弁論」など）。長いときは載せない
+function noticeTypeSuffix(type) {
+  const t = String(type || "").trim();
+  return t && [...t].length <= 16 ? t : "";
+}
+
 // 次回期日がある事件の「傍聴案内」カード（2026-10-13）。
-// 事件名／期日（数字と時刻は大きく）／場所／報告会の有無／右下にハンコ＋サイト名
+// ハンコ（期日の種別）／事件名／ひとこと（card_sub）／期日（数字と時刻は大きく）／場所と種別／報告会の有無／右下にハンコ＋サイト名。
+// ハンコは右肩上がり（2026-12-05。手作りカードで好評だったデザインを自動生成に取り込んだ）
 export function buildNoticeTree(c) {
   const ev = c.nextEvent;
   const name = [...c.name];
   const size = name.length > 38 ? 44 : 52;
   const title = name.length > 44 ? name.slice(0, 43).join("") + "…" : c.name;
   // 読点・句点のあとで改行して、2行に収める（文字数での機械的な折り返しだと語の途中で切れるため）
-  const lines = title.split(/(?<=[、。])/).filter(Boolean);
-  const place = [ev.court, ev.place].filter(Boolean).join("　");
+  const lines = title.split(/(?<=[、。])|　/).map((x) => x.trim()).filter(Boolean);
+  const place = [[ev.court, ev.place].filter(Boolean).join(" "), noticeTypeSuffix(ev.type)].filter(Boolean).join("　");
   const label = h("div", {
     style: { display: "flex", alignSelf: "flex-start", border: `4px solid ${RED}`, borderRadius: 8, padding: "6px 22px", color: RED, fontFamily: MIN_B, fontSize: 34, letterSpacing: 4, transform: "rotate(-3deg)" },
-  }, "傍聴案内");
+  }, noticeLabelFor(ev.type));
   const ticket = h("div", {
     style: { display: "flex", flexDirection: "column", position: "relative", width: 1120, height: 550, borderRadius: 28, border: `2px solid ${RING}`, background: PAPER, padding: "34px 56px 0 56px" },
   }, [
     label,
     h("div", { key: "title", style: { display: "flex", flexDirection: "column", marginTop: 20 } },
       lines.map((t, i) => h("div", { key: "t" + i, style: { display: "flex", fontFamily: MIN_B, fontSize: size, color: INK, lineHeight: 1.25 } }, t))),
-    h("div", { key: "date", style: { display: "flex", marginTop: 22 } }, wideDateRow(ev.date, ev.time)),
-    place ? h("div", { key: "place", style: { display: "flex", fontFamily: GO_M, fontSize: 34, lineHeight: 1.2, color: GRAY, marginTop: 24 } }, place) : null,
-    ev.report_meeting ? h("div", { key: "rm", style: { display: "flex", fontFamily: MIN_B, fontSize: 36, lineHeight: 1.2, color: RED, letterSpacing: 3, marginTop: 14 } }, "報告会あります") : null,
+    c.cardSub ? h("div", { key: "sub", style: { display: "flex", fontFamily: GO_M, fontSize: 26, lineHeight: 1.3, color: GRAY, marginTop: 14 } }, c.cardSub) : null,
+    h("div", { key: "date", style: { display: "flex", marginTop: c.cardSub ? 16 : 22 } }, wideDateRow(ev.date, ev.time)),
+    place ? h("div", { key: "place", style: { display: "flex", fontFamily: GO_M, fontSize: 32, lineHeight: 1.2, color: GRAY, marginTop: 20 } }, place) : null,
+    ev.report_meeting ? h("div", { key: "rm", style: { display: "flex", fontFamily: MIN_B, fontSize: 36, lineHeight: 1.2, color: RED, letterSpacing: 3, marginTop: 12 } }, "報告会あります") : null,
     h("div", { key: "brand", style: { display: "flex", alignItems: "center", position: "absolute", right: 56, bottom: 38 } }, [
       stamp(52),
       h("div", { key: "bn", style: { display: "flex", marginLeft: 14, fontFamily: MIN_B, fontSize: 34, color: INK, letterSpacing: 3 } }, SITE_LABEL),
     ]),
   ].filter(Boolean));
   return h("div", { style: { display: "flex", width: 1200, height: 630, background: BG, alignItems: "center", justifyContent: "center" } }, ticket);
+}
+
+// 正方形版の「傍聴案内」カード（1200x1200）。LINE・Slack等は中央を小さく切り出すので、文字を大きめにする。
+// 次回期日がある事件だけ使う（期日が無い事件は従来のアイコン＋サイト名の簡素な正方形のまま）
+export function buildSquareNoticeTree(c) {
+  const ev = c.nextEvent;
+  const [y, m, d] = ev.date.split("-").map(Number);
+  const wd = WEEK[(new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7] + "曜日";
+  const t = (key, text, o) => h("div", { key, style: { display: "flex", ...o } }, text);
+  const big = (key, text, ml) => t(key, text, { fontFamily: MIN_B, fontSize: 120, lineHeight: 1, color: INK, marginLeft: ml || 0 });
+  const small = (key, text, ml) => t(key, text, { fontFamily: MIN_B, fontSize: 56, lineHeight: 1, color: INK, marginLeft: ml || 0 });
+  const name = [...c.name];
+  const title = name.length > 44 ? name.slice(0, 43).join("") + "…" : c.name;
+  const tsize = name.length <= 14 ? 64 : name.length <= 32 ? 58 : 48;
+  const tlines = title.split(/(?<=[、。])|　/).map((x) => x.trim()).filter(Boolean);
+  const place = [[ev.court, ev.place].filter(Boolean).join(" "), noticeTypeSuffix(ev.type)].filter(Boolean).join("　");
+  const label = h("div", {
+    style: { display: "flex", alignSelf: "flex-start", border: `5px solid ${RED}`, borderRadius: 10, padding: "8px 28px", color: RED, fontFamily: MIN_B, fontSize: 42, letterSpacing: 5, transform: "rotate(-3deg)" },
+  }, noticeLabelFor(ev.type));
+  const paper = h("div", {
+    style: { display: "flex", flexDirection: "column", position: "relative", width: 1080, height: 1080, borderRadius: 36, border: `2px solid ${RING}`, background: PAPER, padding: "56px 72px 0 72px" },
+  }, [
+    label,
+    h("div", { key: "title", style: { display: "flex", flexDirection: "column", marginTop: 36 } },
+      tlines.map((x, i) => t("t" + i, x, { fontFamily: MIN_B, fontSize: tsize, lineHeight: 1.3, color: INK }))),
+    c.cardSub ? t("sub", c.cardSub, { fontFamily: GO_M, fontSize: 34, lineHeight: 1.35, color: GRAY, marginTop: 20 }) : null,
+    t("year", `${y}年`, { fontFamily: MIN_B, fontSize: 40, color: GRAY, marginTop: c.cardSub ? 30 : 44 }),
+    h("div", { key: "date", style: { display: "flex", alignItems: "baseline", marginTop: 6 } }, [
+      big("m", String(m)), small("mu", "月", 10), big("d", String(d), 10), small("du", "日", 10), small("wd", wd, 30),
+    ]),
+    ev.time ? h("div", { key: "time", style: { display: "flex", alignItems: "baseline", marginTop: 14 } }, [big("t", ev.time), small("tu", "開廷", 24)]) : null,
+    place ? t("place", place, { fontFamily: GO_M, fontSize: 38, lineHeight: 1.2, color: GRAY, marginTop: 30 }) : null,
+    ev.report_meeting ? t("rm", "報告会あります", { fontFamily: MIN_B, fontSize: 42, lineHeight: 1.2, color: RED, letterSpacing: 4, marginTop: 14 }) : null,
+    h("div", { key: "brand", style: { display: "flex", alignItems: "center", position: "absolute", right: 72, bottom: 48 } }, [
+      stamp(62),
+      t("bn", SITE_LABEL, { marginLeft: 16, fontFamily: MIN_B, fontSize: 40, color: INK, letterSpacing: 4 }),
+    ]),
+  ].filter(Boolean));
+  return h("div", { style: { display: "flex", width: 1200, height: 1200, background: BG, alignItems: "center", justifyContent: "center" } }, paper);
 }

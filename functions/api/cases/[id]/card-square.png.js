@@ -9,16 +9,19 @@
 import {
   h, BG, RING, GO_M, INK,
   SITE_LABEL, stamp,
-  loadFonts, fontList, loadCardContext, loadPresenterIconDataUri, overrideResponse,
+  loadFonts, fontList, loadCardContext, loadPresenterIconDataUri, loadCardData, overrideResponse,
+  buildSquareNoticeTree,
   ImageResponse, cache,
 } from "../_card.js";
 
-// 正方形版（Summary）は、X・チャットアプリが小さく縮めて出すため、いつ・誰の事件かの詳細は
+// 次回期日が無いときの正方形版（Summary）は、X・チャットアプリが小さく縮めて出すため、いつ・誰の事件かの詳細は
 // 横長版に任せ、アイコンとサイト名だけの素朴な見た目に簡略化する（2026-09-11）。
 // 表示サイズが小さいので、内側に白い枠（PAPER）を入れ子にする二重の余白はやめ、
 // キャンバスいっぱいに直接アイコン・文字を大きく置く（同日、実物を見た本人の指摘で
 // 140px→280px→この形に変更。アイコン自体の縁取りだけは残す）
 function buildSquareTree(c) {
+  // 次回期日がある事件は、横長版と同じ「傍聴案内」の組み（2026-12-05）。期日が無いときだけ下のアイコン版
+  if (c.nextEvent) return buildSquareNoticeTree(c);
   const icon = c.iconDataUri
     ? h("img", { key: "av", src: c.iconDataUri, width: 480, height: 480, style: { borderRadius: "50%", border: `5px solid ${RING}` } })
     : stamp(480);
@@ -58,7 +61,8 @@ export async function onRequestGet(context) {
 
   const iconDataUri = await loadPresenterIconDataUri(env, c);
 
-  const data = { iconDataUri };
+  const nextEvent = await loadCardData(env, id);
+  const data = { iconDataUri, nextEvent, name: c.name || "", cardSub: c.card_sub || "" };
 
   const fonts = await loadFonts(env, request);
   cache.setExecutionContext(context);
