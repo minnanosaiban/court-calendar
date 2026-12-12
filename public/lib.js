@@ -801,17 +801,22 @@ window.CC = (function(){
   }
   // 開け閉めは「原告・被告の主張の要約を読む」と同じ形のボタン1つで、全部まとめて切り替える。
   // 状態は画面の再描画（いいね等）をまたいで保つ
+  // 件数が10件を超える事件は、開いたときは最初の3件だけ読み込み、残りは「もっと見る」で読み込む
+  const SNS_MAX_AT_ONCE = 10, SNS_FIRST = 3;
   const snsOpen = new Set();   // 開いている事件のid
+  const snsAll = new Set();    // 「もっと見る」を押した事件のid
   function snsToggleInner(open){
     return `<i class="bi ${open?"bi-arrows-collapse":"bi-arrows-expand"}" aria-hidden="true"></i>${open?"Xの投稿を閉じる":"Xの投稿を表示"}`;
   }
   function snsHtml(c){
-    const posts = (c.snsPosts||[]).map(line=>{
+    const ids = (c.snsPosts||[]).map(line=>{
       const m = line.match(/(https?:\/\/\S+)$/);
-      const id = m ? tweetId(m[1]) : "";
-      return id ? `<div data-tweet="${id}"></div>` : "";
-    }).join("");
-    if(!posts) return "";
+      return m ? tweetId(m[1]) : "";
+    }).filter(Boolean);
+    if(!ids.length) return "";
+    const shown = (ids.length > SNS_MAX_AT_ONCE && !snsAll.has(c.id)) ? SNS_FIRST : ids.length;
+    const posts = ids.map((id,i)=>`<div data-tweet="${id}"${i<shown?"":" hidden"}></div>`).join("")
+      + (shown<ids.length ? `<p class="tl-togglerow"><button type="button" class="tl-toggle" data-snsmore="${escapeAttr(c.id)}">もっと見る（残り${ids.length-shown}件）</button></p>` : "");
     const open = snsOpen.has(c.id);
     // 再描画で開いたままのときは、描き直した枠に投稿を入れ直す
     if(open) setTimeout(renderTweets, 0);
@@ -831,7 +836,7 @@ window.CC = (function(){
     return xWidgets;
   }
   async function renderTweets(){
-    const boxes = [...document.querySelectorAll(".sns-posts:not([hidden]) [data-tweet]")].filter(el=>!el.dataset.loading);
+    const boxes = [...document.querySelectorAll(".sns-posts:not([hidden]) [data-tweet]:not([hidden])")].filter(el=>!el.dataset.loading);
     boxes.forEach(el=>{ el.dataset.loading="1"; el.textContent="読み込み中…"; });
     await Promise.all(boxes.map(async el=>{
       try{
@@ -845,6 +850,14 @@ window.CC = (function(){
       }
     }));
   }
+  document.addEventListener("click", (e)=>{
+    const more = e.target.closest("[data-snsmore]");
+    if(!more) return;
+    snsAll.add(more.dataset.snsmore);
+    more.closest(".sns-posts").querySelectorAll("[data-tweet]").forEach(el=>{ el.hidden=false; });
+    more.closest("p").remove();
+    renderTweets();
+  });
   document.addEventListener("click", (e)=>{
     const btn = e.target.closest("[data-snstoggle]");
     if(!btn) return;
