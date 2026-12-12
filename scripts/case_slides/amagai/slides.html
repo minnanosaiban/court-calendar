@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>天海訴訟 スライド</title>
+<style>
+  @page { size: 1920px 1080px; margin: 0; }
+  :root { --teal: #0095b4; --yellow: #ffd905; --ink: #111; --paper: #f8f8f8; --gray: #6b6b6b; --line: #d1d1d1; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "游明朝 Demibold", "Yu Mincho Demibold", "游明朝", "Yu Mincho", YuMincho, "Noto Serif JP", serif;
+    font-weight: 600; color: var(--ink);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    word-break: auto-phrase; line-break: strict;
+  }
+  .s {
+    width: 1920px; height: 1080px; position: relative; overflow: hidden;
+    padding: 0 130px; background: var(--paper);
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+    page-break-after: always; break-after: page;
+  }
+  .s:last-child { page-break-after: auto; break-after: auto; }
+  .s.k { background: var(--ink); color: #fff; }
+
+  .lb {
+    position: absolute; left: 130px; top: 84px;
+    font-family: "游ゴシック", "Yu Gothic", YuGothic, sans-serif; font-weight: 700;
+    font-size: 34px; letter-spacing: .16em; color: var(--teal);
+  }
+  .k .lb { color: var(--yellow); }
+  .lb i { font-style: normal; color: var(--gray); margin-left: 22px; }
+  .k .lb i { color: #aaa; }
+
+  .big { font-size: 112px; line-height: 1.4; letter-spacing: .02em; }
+  .mid { font-size: 88px; line-height: 1.5; letter-spacing: .02em; }
+  .sub { font-size: 54px; line-height: 1.7; color: var(--gray); margin-top: 48px; font-weight: 500; }
+  .k .sub { color: #b8b8b8; }
+  .cap {
+    font-family: "游ゴシック", "Yu Gothic", YuGothic, sans-serif; font-weight: 500;
+    font-size: 36px; color: var(--gray); margin-top: 44px; line-height: 1.6;
+  }
+  .k .cap { color: #9a9a9a; }
+  .ac { color: var(--teal); }
+  .k .ac { color: var(--yellow); }
+  .bar { width: 560px; height: 26px; background: var(--yellow); margin-bottom: 64px; }
+
+  .q { border-left: 14px solid var(--teal); padding-left: 56px; font-size: 104px; line-height: 1.45; }
+  .k .q { border-color: var(--yellow); }
+
+  .blk { display: inline-block; background: var(--ink); color: #fff; font-size: 190px; line-height: 1; padding: 44px 64px 50px; margin-top: 40px; letter-spacing: .06em; }
+
+  table { border-collapse: collapse; width: 100%; border-top: 5px solid var(--ink); }
+  td { border-bottom: 2px solid var(--line); padding: 30px 0; font-size: 62px; line-height: 1.35; vertical-align: middle; }
+  td.n { width: 120px; color: var(--teal); font-size: 72px; }
+  td.d { width: 430px; font-family: "游ゴシック", "Yu Gothic", YuGothic, sans-serif; font-weight: 700; font-size: 42px; color: var(--gray); }
+  .th { font-size: 70px; margin-bottom: 44px; }
+
+  /* 一覧表 */
+  table.cmp td { font-size: 46px; padding: 26px 0; }
+  table.cmp th { font-family: "游ゴシック", "Yu Gothic", YuGothic, sans-serif; font-size: 38px; font-weight: 700; text-align: left; padding: 22px 0 22px 36px; letter-spacing: .1em; }
+  table.cmp th.t { background: var(--teal); color: #fff; }
+  table.cmp th.g { background: var(--ink); color: var(--yellow); }
+  table.cmp td.i { width: 470px; white-space: nowrap; font-family: "游ゴシック", "Yu Gothic", YuGothic, sans-serif; font-weight: 700; font-size: 38px; }
+  table.cmp td.i b { color: var(--teal); font-size: 54px; margin-right: 22px; font-family: "Yu Mincho", serif; }
+  table.cmp td.t { width: 580px; white-space: nowrap; padding-left: 36px; color: var(--teal); }
+  table.cmp td.g { white-space: nowrap; padding-left: 36px; background: var(--ink); color: #fff; border-bottom-color: #444; }
+
+  /* 対比スライド */
+  .v { width: 1920px; height: 1080px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 200px 1fr 330px;
+       page-break-after: always; break-after: page; overflow: hidden; background: var(--paper); }
+  .v .hd { grid-column: 1 / 3; display: flex; align-items: center; gap: 44px; padding: 0 100px; border-bottom: 5px solid var(--ink); }
+  .v .hd span { font-family: "游ゴシック", "Yu Gothic", YuGothic, sans-serif; font-weight: 700; font-size: 36px; letter-spacing: .14em; color: #fff; background: var(--teal); padding: 10px 26px; white-space: nowrap; }
+  .v .hd p { font-size: 70px; }
+  .v .pn { padding: 50px 70px 0 100px; }
+  .v .pn.g { background: var(--ink); color: #fff; padding: 50px 90px 0 80px; }
+  .v .who { font-family: "游ゴシック", "Yu Gothic", YuGothic, sans-serif; font-weight: 700; font-size: 38px; letter-spacing: .12em; color: var(--teal); margin-bottom: 26px; }
+  .v .g .who { color: var(--yellow); }
+  .v .st { font-size: 66px; line-height: 1.42; }
+  .v .ex { font-size: 39px; line-height: 1.6; color: var(--gray); margin-top: 26px; font-weight: 500; }
+  .v .g .ex { color: #b8b8b8; }
+  .v .pr { grid-column: 1 / 3; background: var(--teal); color: #fff; padding: 34px 100px 0; }
+  .v .pr .tg { font-family: "游ゴシック", "Yu Gothic", YuGothic, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: .1em; margin-bottom: 16px; }
+  .v .pr .tg b { background: var(--ink); color: #fff; padding: 8px 22px; margin-right: 20px; }
+  .v .pr p { font-size: 52px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<section class="s k">
+  <div class="bar"></div>
+  <p class="big">六十五歳の朝、<br>支援が<span class="ac">消えた</span>。</p>
+  <p class="cap">天海訴訟　2015年提訴　千葉市を訴えた「65歳問題」の裁判</p>
+</section>
+
+<section class="s">
+  <span class="lb">概要</span>
+  <p class="mid">脳性まひの天海正克さんは、<br>障害福祉の介護を<br>月70時間受けていた。</p>
+  <p class="sub">住民税非課税世帯で、自己負担はなかった。</p>
+</section>
+
+<section class="s">
+  <span class="lb">65歳問題</span>
+  <p class="mid">65歳になると、<br>介護保険へ移るよう<br>求められる。</p>
+  <p class="sub">移ると1割負担。月約1万5000円かかる。</p>
+</section>
+
+<section class="s">
+  <span class="lb">天海さんの選択</span>
+  <p class="mid">天海さんは、<br>要介護認定を<br>申請しなかった。</p>
+  <p class="sub">障害者の生活は、本人が決める。</p>
+  <p class="cap">65歳になる前の2014年7月8日、それまでと同じ内容での継続を千葉市に申請した</p>
+</section>
+
+<section class="s">
+  <span class="lb">千葉市の答え</span>
+  <p class="mid">千葉市の答えは、</p>
+  <p class="blk">却下</p>
+  <p class="cap">2014年8月1日　理由は、要介護認定の申請がなく、不足分を算定できないこと</p>
+</section>
+
+<section class="s k">
+  <span class="lb">支給ゼロ</span>
+  <p class="big">介護給付費が出ない、<br>空白の期間が生じた。</p>
+  <p class="sub">全額自己負担で、月約14万円かかったと天海さんは述べた。</p>
+  <p class="cap">空白は2014年8月1日〜9月2日（弁護団の説明）。9月3日に要介護認定を申請し、要介護1と認定された</p>
+</section>
+
+<section class="s" style="padding-top:70px">
+  <span class="lb">裁判の経過</span>
+  <p class="th">提訴から11年。判決は四つ。</p>
+  <table>
+    <tr><td class="d">2021年5月</td><td>千葉地裁　請求を退ける</td></tr>
+    <tr><td class="d">2023年3月</td><td>東京高裁　逆転勝訴、処分を取消し</td></tr>
+    <tr><td class="d">2025年7月</td><td>最高裁　破棄、高裁に差戻し</td></tr>
+    <tr><td class="d">2026年12月</td><td>東京高裁　請求を棄却</td></tr>
+  </table>
+</section>
+
+<section class="s">
+  <span class="lb">東京高裁 2023年</span>
+  <p class="mid">収入の多い人が<br>負担ゼロになる例がある。</p>
+  <p class="sub">その不均衡を避けずに打ち切ったのは、裁量の誤りだ。</p>
+  <p class="cap">2023年3月24日 東京高裁（村上正敏裁判長）。処分の取消しと、元どおりの支給決定を命じた</p>
+</section>
+
+<section class="s k">
+  <span class="lb">最高裁 2025年</span>
+  <p class="big">「介護保険優先」は<br>原則だと、初めて判断。</p>
+  <p class="sub">介護保険で自己負担が生じることは、法令が予定している。</p>
+  <p class="cap">2025年7月17日 最高裁第一小法廷（岡正晶裁判長）、裁判官全員一致</p>
+</section>
+
+<section class="s">
+  <span class="lb">最高裁が残した問い</span>
+  <p class="mid">ただし、処分が適法とまでは<br>判断していない。</p>
+  <p class="sub">要介護認定を経ずに、量を算定できる事情があったか。<br>審理し直すよう、東京高裁に差し戻した。</p>
+</section>
+
+<section class="s">
+  <span class="lb">差戻し審</span>
+  <p class="q">「砂漠の真っただ中」</p>
+  <p class="cap">2026年9月7日 東京高裁での意見陳述。すべての介護を打ち切られたときのことを、こう述べた</p>
+</section>
+
+<section class="s k">
+  <div class="bar"></div>
+  <p class="big">東京高裁は、<br>請求を棄却した。</p>
+  <p class="sub" style="color:#fff">千葉市の処分は適法。裁量権の逸脱はない。</p>
+  <p class="cap">2026年12月11日 差戻し審判決（佐藤哲治裁判長）。介護保険でも同じ事業所でサービスを受け続けられたと指摘した。<br>応援傍聴ナビ掲載の報道・判決の情報をもとに要約</p>
+</section>
+
+</body>
+</html>
