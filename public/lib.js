@@ -763,7 +763,7 @@ window.CC = (function(){
         ${facts1?`<dl class="facts">${facts1}</dl>`:""}
         ${noticeHtml(c)}`;
 
-    html += callHtml(c) + snsHtml(c) + relatedCasesHtml(c) + judgmentHtml(caseId) + timelineHtml(caseId) + materialsListHtml(caseId);
+    html += callHtml(c) + relatedCasesHtml(c) + judgmentHtml(caseId) + timelineHtml(caseId) + materialsListHtml(caseId) + snsHtml(c);
     html += `</div>`;
     return html;
   }
@@ -799,20 +799,25 @@ window.CC = (function(){
     const m = String(url).match(/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/\w+\/status\/(\d+)/);
     return m ? m[1] : "";
   }
+  // 開け閉めは「原告・被告の主張の要約を読む」と同じ形のボタン1つで、全部まとめて切り替える。
+  // 状態は画面の再描画（いいね等）をまたいで保つ
+  const snsOpen = new Set();   // 開いている事件のid
+  function snsToggleInner(open){
+    return `<i class="bi ${open?"bi-arrows-collapse":"bi-arrows-expand"}" aria-hidden="true"></i>${open?"Xの投稿を閉じる":"Xの投稿を表示"}`;
+  }
   function snsHtml(c){
-    const items = (c.snsPosts||[]).map(line=>{
-      const m = line.match(/^(?:(.*)[\s　])?(https?:\/\/\S+)$/);
-      const id = m ? tweetId(m[2]) : "";
-      if(!id) return `<li>${linkifyText(line)}</li>`;
-      const label = (m[1]||"").trim();
-      return `<li>${label?`<div>${escapeHtml(label)}</div>`:""}
-        <div class="sns-post"><button type="button" class="pillbtn" data-tweet="${id}">Xの投稿を表示</button>
-        <a href="${escapeAttr(m[2])}" target="_blank" rel="noopener">Xで開く <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></div></li>`;
+    const posts = (c.snsPosts||[]).map(line=>{
+      const m = line.match(/(https?:\/\/\S+)$/);
+      const id = m ? tweetId(m[1]) : "";
+      return id ? `<div data-tweet="${id}"></div>` : "";
     }).join("");
-    if(!items) return "";
-    return `<div class="lede"><p class="lede-title">SNSでの意見</p>
-      <p class="sns-note">投稿者個人の意見で、当サイトの見解ではありません。「表示」を押すとX社のサービスと通信します。</p>
-      <ul class="sns-list">${items}</ul></div>`;
+    if(!posts) return "";
+    const open = snsOpen.has(c.id);
+    // 再描画で開いたままのときは、描き直した枠に投稿を入れ直す
+    if(open) setTimeout(renderTweets, 0);
+    return `<p class="subhead">SNSでの意見</p>
+      <p class="tl-togglerow"><button type="button" class="tl-toggle" data-snstoggle="${escapeAttr(c.id)}" aria-expanded="${open}">${snsToggleInner(open)}</button></p>
+      <div class="sns-posts"${open?"":" hidden"}>${posts}</div>`;
   }
   let xWidgets = null;
   function loadXWidgets(){
@@ -825,22 +830,30 @@ window.CC = (function(){
     });
     return xWidgets;
   }
-  document.addEventListener("click", async (e)=>{
-    const btn = e.target.closest("[data-tweet]");
+  async function renderTweets(){
+    const boxes = [...document.querySelectorAll(".sns-posts:not([hidden]) [data-tweet]")].filter(el=>!el.dataset.loading);
+    boxes.forEach(el=>{ el.dataset.loading="1"; el.textContent="読み込み中…"; });
+    await Promise.all(boxes.map(async el=>{
+      try{
+        const tw = await loadXWidgets();
+        const frame = document.createElement("div");
+        el.textContent = ""; el.appendChild(frame);
+        if(!await tw.widgets.createTweet(el.dataset.tweet, frame, { lang:"ja", dnt:true, conversation:"none" })) throw new Error("not found");
+      }catch(err){
+        delete el.dataset.loading;   // もう一度開いたときに読み直す
+        el.textContent = "投稿を表示できませんでした。";
+      }
+    }));
+  }
+  document.addEventListener("click", (e)=>{
+    const btn = e.target.closest("[data-snstoggle]");
     if(!btn) return;
-    const box = btn.parentElement;
-    btn.disabled = true; btn.textContent = "読み込み中…";
-    const frame = document.createElement("div");
-    box.after(frame);
-    try{
-      const tw = await loadXWidgets();
-      const el = await tw.widgets.createTweet(btn.dataset.tweet, frame, { lang:"ja", dnt:true, conversation:"none" });
-      if(!el) throw new Error("not found");
-      btn.remove();
-    }catch(err){
-      frame.remove();
-      btn.disabled = false; btn.textContent = "表示できませんでした（もう一度）";
-    }
+    const id = btn.dataset.snstoggle, open = !snsOpen.has(id);
+    if(open) snsOpen.add(id); else snsOpen.delete(id);
+    btn.setAttribute("aria-expanded", open);
+    btn.innerHTML = snsToggleInner(open);
+    btn.closest("p").nextElementSibling.hidden = !open;
+    if(open) renderTweets();
   });
 
   // ---- 裁判について（よびかけ文。呼びかけ団体・連絡先はここには出さない） ----
