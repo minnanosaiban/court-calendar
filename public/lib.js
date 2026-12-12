@@ -763,7 +763,7 @@ window.CC = (function(){
         ${facts1?`<dl class="facts">${facts1}</dl>`:""}
         ${noticeHtml(c)}`;
 
-    html += callHtml(c) + relatedCasesHtml(c) + judgmentHtml(caseId) + timelineHtml(caseId) + materialsListHtml(caseId);
+    html += callHtml(c) + snsHtml(c) + relatedCasesHtml(c) + judgmentHtml(caseId) + timelineHtml(caseId) + materialsListHtml(caseId);
     html += `</div>`;
     return html;
   }
@@ -791,6 +791,57 @@ window.CC = (function(){
       <div class="notice-frame">${body}</div>
     </div>`;
   }
+
+  // ---- SNSでの意見 ----
+  // Xの投稿は、押すまで読み込まない（押さない人のページは重くならず、X社との通信も起きない）。
+  // 本文や画像は保存しないので、投稿が削除されれば表示もできなくなる
+  function tweetId(url){
+    const m = String(url).match(/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/\w+\/status\/(\d+)/);
+    return m ? m[1] : "";
+  }
+  function snsHtml(c){
+    const items = (c.snsPosts||[]).map(line=>{
+      const m = line.match(/^(?:(.*)[\s　])?(https?:\/\/\S+)$/);
+      const id = m ? tweetId(m[2]) : "";
+      if(!id) return `<li>${linkifyText(line)}</li>`;
+      const label = (m[1]||"").trim();
+      return `<li>${label?`<div>${escapeHtml(label)}</div>`:""}
+        <div class="sns-post"><button type="button" class="pillbtn" data-tweet="${id}">Xの投稿を表示</button>
+        <a href="${escapeAttr(m[2])}" target="_blank" rel="noopener">Xで開く <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></div></li>`;
+    }).join("");
+    if(!items) return "";
+    return `<div class="lede"><p class="lede-title">SNSでの意見</p>
+      <p class="sns-note">投稿者個人の意見で、当サイトの見解ではありません。「表示」を押すとX社のサービスと通信します。</p>
+      <ul class="sns-list">${items}</ul></div>`;
+  }
+  let xWidgets = null;
+  function loadXWidgets(){
+    if(!xWidgets) xWidgets = new Promise((resolve,reject)=>{
+      const s = document.createElement("script");
+      s.src = "https://platform.twitter.com/widgets.js";
+      s.onload = ()=> window.twttr ? window.twttr.ready(resolve) : reject(new Error("no twttr"));
+      s.onerror = ()=>{ xWidgets=null; s.remove(); reject(new Error("load failed")); };
+      document.head.appendChild(s);
+    });
+    return xWidgets;
+  }
+  document.addEventListener("click", async (e)=>{
+    const btn = e.target.closest("[data-tweet]");
+    if(!btn) return;
+    const box = btn.parentElement;
+    btn.disabled = true; btn.textContent = "読み込み中…";
+    const frame = document.createElement("div");
+    box.after(frame);
+    try{
+      const tw = await loadXWidgets();
+      const el = await tw.widgets.createTweet(btn.dataset.tweet, frame, { lang:"ja", dnt:true, conversation:"none" });
+      if(!el) throw new Error("not found");
+      btn.remove();
+    }catch(err){
+      frame.remove();
+      btn.disabled = false; btn.textContent = "表示できませんでした（もう一度）";
+    }
+  });
 
   // ---- 裁判について（よびかけ文。呼びかけ団体・連絡先はここには出さない） ----
   function callHtml(c){
@@ -1505,7 +1556,7 @@ window.CC = (function(){
   let initCaseEditPage = function(){};
   if(document.getElementById("cName")){
     const cFields = { name:$("cName"), caseNo:$("cCaseNo"), plaintiff:$("cPlaintiff"), defendant:$("cDefendant"), judge:$("cJudge"), points:$("cPoints"),
-                      callText:$("cCall"), press:$("cPress"),
+                      callText:$("cCall"), press:$("cPress"), sns:$("cSns"),
                       tags:$("cTags"), related:$("cRelated"), archivedAt:$("cArchivedAt"), closeType:$("cCloseType") };
     const cBoardEnabled=$("cBoardEnabled"), cBoardRestricted=$("cBoardRestricted");
     const cClosed=$("cClosed");
@@ -2114,6 +2165,7 @@ window.CC = (function(){
       cFields.points.value=(c.points||[]).join("\n"); cFields.callText.value=c.callText||"";
       editingCaseContact=c.contact||"";
       cFields.press.value=(c.press||[]).join("\n");
+      cFields.sns.value=(c.snsPosts||[]).join("\n");
       cFields.tags.value=(c.tags||[]).join("\n");
       // 関連裁判はIDで持つが、入力欄には事件名で表示する（見つからないIDは消えている事件なので無視）
       cFields.related.value=(c.relatedCaseIds||[]).map(id=>caseById(id)).filter(Boolean).map(r=>r.name).join("\n");
@@ -2172,6 +2224,7 @@ window.CC = (function(){
         callText:cFields.callText.value.trim(),
         contact:editingCaseContact,
         press:cFields.press.value.split("\n").map(s=>s.trim()).filter(Boolean),
+        snsPosts:cFields.sns.value.split("\n").map(s=>s.trim()).filter(Boolean),
         tags:cFields.tags.value.split("\n").map(s=>s.trim()).filter(Boolean),
         relatedCaseIds,
         archivedAt:cFields.archivedAt.value, closeType:cFields.closeType.value.trim(),
@@ -2904,7 +2957,7 @@ window.CC = (function(){
   // 「incomingが空なら既存の値を残す」対象に含める。漏れているとバックアップの再取り込みで
   // これらだけNULLに巻き戻ってしまう（caseFromBodyは送られてこなかった欄をNULL/falseにするため。2026-09-10）
   const CASE_FIELDS = ["name","caseNo","plaintiffName","defendantName","judge","points","callText","presenterId","contact",
-    "press","tags","relatedCaseIds","archivedAt","closeType","isClosed","boardEnabled","boardRestricted",
+    "press","snsPosts","tags","relatedCaseIds","archivedAt","closeType","isClosed","boardEnabled","boardRestricted",
     "isPrivate","viewKey","caseNoPublic",
     "cardHeadline","cardSub","cardMessage","seoTitle","seoDescription"];
   function mergeCaseFields(existing, incoming){

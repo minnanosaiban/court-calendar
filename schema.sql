@@ -116,6 +116,7 @@ CREATE TABLE IF NOT EXISTS cases (
   call_text   TEXT,                 -- よびかけ（事件の説明＋傍聴・支援のお願い）
   contact     TEXT,                 -- 連絡先（公開してよいものだけ）
   press       TEXT,                 -- 報道・掲載（新聞・ニュース・判例誌掲載、特別保存の指定など。1行1項目、改行区切り・任意）
+  sns_posts   TEXT,                 -- SNSでの意見（1行1件「説明 URL」。事件ページで押すとXの投稿を埋め込み表示。migrate_061）
   plaintiff_links TEXT,             -- 原告のアカウント等のURL（1行1つ、改行区切り・任意）
   defendant_links TEXT,             -- 被告のアカウント等のURL（1行1つ、改行区切り・任意）
   tags        TEXT,                 -- タグ（1行1つ、改行区切り・任意）

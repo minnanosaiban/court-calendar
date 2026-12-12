@@ -1249,3 +1249,9 @@ body:has(.wrap-case) .announce-inner,body:has(.wrap-home) .announce-inner,body:h
 /* スライドをPDFで保存するボタン（ギャラリー直下） */
 .gal-pdf{margin:-8px 0 24px;text-align:center}
 .gal-pdf .btn:disabled{opacity:.5;cursor:default}
+
+/* SNSでの意見（事件ページ） */
+.sns-note{font-size:.85em;opacity:.75;margin:0 0 .8em}
+.sns-list{list-style:none;margin:0;padding:0}
+.sns-list li{margin:0 0 1em}
+.sns-post{display:flex;flex-wrap:wrap;align-items:center;gap:.4em 1em;margin-top:.4em}

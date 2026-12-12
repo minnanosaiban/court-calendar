@@ -60,6 +60,11 @@ export async function onRequestPut({ request, env, params }) {
       bind.push(body[key].trim() || null);
     }
   }
+  // SNSでの意見も同じく、送られてきたときだけ書き換える（古い画面を開いたままの保存で消さない）
+  if (Array.isArray(body.snsPosts)) {
+    sql += `, sns_posts=?`;
+    bind.push(c.sns_posts);
+  }
   sql += ` WHERE id=?`;
   bind.push(cid);
   const res = await env.DB.prepare(sql).bind(...bind).run();
