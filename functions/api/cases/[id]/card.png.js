@@ -89,7 +89,7 @@ export async function onRequestGet(context) {
   const overridden = await overrideResponse(env, c.card_r2_key, isPrivate, cacheKey, context);
   if (overridden) return overridden;
 
-  const nextEvent = await loadCardData(env, id);
+  const nextEvent = await loadCardData(env, id, !(c.archived_at || c.is_closed));
   const iconDataUri = await loadPresenterIconDataUri(env, c);
 
   const data = {

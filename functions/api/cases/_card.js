@@ -228,12 +228,18 @@ export async function loadPresenterIconDataUri(env, c) {
   return `data:${contentType || "image/jpeg"};base64,${arrayBufferToBase64(buf)}`;
 }
 
-export async function loadCardData(env, id) {
+// keepPast=true なら、次の期日が無いとき直近に終わった期日を返す（2026-12-19。期日が終わっても
+// 次の期日が入るまで「傍聴案内」のカードを切り替えない）。終結した事件は呼び出し側が false を渡し、「終結」の面にする
+export async function loadCardData(env, id, keepPast = false) {
   const today = todayJst();
   const nextEvent = await env.DB.prepare(
     `SELECT date, time, type, court, place, report_meeting FROM events WHERE case_id = ? AND date >= ? ORDER BY date ASC, time ASC LIMIT 1`
   ).bind(id, today).first();
-  return nextEvent || null;
+  if (nextEvent || !keepPast) return nextEvent || null;
+  const last = await env.DB.prepare(
+    `SELECT date, time, type, court, place, report_meeting FROM events WHERE case_id = ? AND date < ? ORDER BY date DESC, time DESC LIMIT 1`
+  ).bind(id, today).first();
+  return last || null;
 }
 
 // 手動差し替え画像（あれば）をそのまま返すレスポンスを作る。無ければnullを返す

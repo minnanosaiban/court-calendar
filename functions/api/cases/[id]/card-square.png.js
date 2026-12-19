@@ -61,7 +61,7 @@ export async function onRequestGet(context) {
 
   const iconDataUri = await loadPresenterIconDataUri(env, c);
 
-  const nextEvent = await loadCardData(env, id);
+  const nextEvent = await loadCardData(env, id, !(c.archived_at || c.is_closed));
   const data = { iconDataUri, nextEvent, name: c.name || "", cardSub: c.card_sub || "" };
 
   const fonts = await loadFonts(env, request);
